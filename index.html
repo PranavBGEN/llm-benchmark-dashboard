@@ -4,248 +4,144 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Live LLM benchmark results dashboard">
-  <title>LLM Benchmark Observatory</title>
+  <title>LLM Benchmark Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
-    :root {
-      color-scheme: dark;
-      --bg: #0b1020; --panel: #121a2e; --panel2: #172139;
-      --line: #26334f; --text: #eef3ff; --muted: #9aa8c2;
-      --accent: #83a7ff; --green: #63d7ae; --red: #ff8b8b;
-    }
-    * { box-sizing: border-box; }
-    body {
-      margin: 0; background: radial-gradient(ellipse at top, #18264a 0, var(--bg) 48%);
-      color: var(--text); font: 15px/1.5 Inter, ui-sans-serif, system-ui, -apple-system, sans-serif;
-    }
-    .wrap { width: min(1440px, calc(100% - 40px)); margin: 0 auto; padding: 42px 0 64px; }
-    header { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; margin-bottom:28px; }
-    .eyebrow { color:var(--accent); text-transform:uppercase; letter-spacing:.16em; font-size:11px; font-weight:750; }
-    h1 { margin:8px 0 6px; font-size:clamp(28px,4vw,42px); line-height:1.1; letter-spacing:-.04em; }
-    .sub { color:var(--muted); margin:0; }
-    .actions { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
-    button, select, input { color:var(--text); background:var(--panel2); border:1px solid var(--line); border-radius:10px; padding:10px 13px; font:inherit; }
-    button { cursor:pointer; } button:hover { border-color:var(--accent); }
-    .status { display:inline-flex; align-items:center; gap:8px; color:var(--muted); font-size:12px; }
-    .dot { width:8px; height:8px; border-radius:50%; background:var(--green); box-shadow:0 0 12px #63d7ae88; }
-    .dot.off { background:var(--red); box-shadow:none; }
-    .stats { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin:24px 0; }
-    .stat, .section, .toolbar { background:linear-gradient(145deg,#151f36,#10182a); border:1px solid var(--line); border-radius:16px; }
-    .stat { padding:18px 20px; } .stat .label { color:var(--muted); font-size:12px; }
-    .stat .value { font-size:27px; font-weight:750; letter-spacing:-.03em; margin-top:4px; }
-    .toolbar { padding:14px; display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin:22px 0; }
-    .toolbar input { flex:1; min-width:190px; } .toolbar select { min-width:190px; }
-    .section { padding:20px; margin:18px 0; }
-    .section-head { display:flex; justify-content:space-between; gap:14px; align-items:flex-start; margin-bottom:18px; }
-    h2 { font-size:19px; margin:0 0 3px; letter-spacing:-.02em; }
-    .meta { color:var(--muted); font-size:12px; }
-    .grid { display:grid; grid-template-columns:1fr; gap:18px; }
-    .chart-card { background:#0d1527; border:1px solid var(--line); border-radius:13px; padding:15px; min-width:0; }
-    .chart-title { font-size:14px; font-weight:700; margin-bottom:12px; overflow-wrap:anywhere; }
-    .chart-wrap { height:440px; position:relative; }
-    .table-wrap { overflow:auto; border:1px solid var(--line); border-radius:12px; margin-top:16px; }
-    table { border-collapse:collapse; width:100%; min-width:620px; font-size:13px; }
-    th,td { padding:10px 12px; text-align:left; border-bottom:1px solid #202d47; white-space:nowrap; }
-    th { color:#b9c7e2; background:#172139; position:sticky; top:0; z-index:1; }
-    tr:last-child td { border-bottom:0; } td.num { font-variant-numeric:tabular-nums; }
-    .empty, .error { padding:24px; color:var(--muted); text-align:center; }
-    .error { color:#ffaaaa; }
-    footer { color:var(--muted); font-size:12px; margin-top:28px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px; }
-    a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
-    @media(max-width:700px) { .wrap{width:min(100% - 24px,1440px);padding-top:26px} header{display:block} .actions{margin-top:16px} .stats{grid-template-columns:1fr} .section{padding:14px} }
+    :root{color-scheme:light;--bg:#f6f8fc;--panel:#fff;--line:#e3e8f0;--text:#172033;--muted:#64748b;--accent:#315fbd;--accent-soft:#eaf0ff;--green:#16845b;--red:#c33d4b;--gold:#e99a21}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+    .wrap{width:min(1480px,calc(100% - 40px));margin:0 auto;padding:36px 0 60px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;margin-bottom:24px}
+    .eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.14em;font-size:11px;font-weight:800}h1{margin:7px 0 5px;font-size:clamp(27px,4vw,39px);line-height:1.12;letter-spacing:-.04em}.sub{color:var(--muted);margin:0}
+    .actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.status{display:inline-flex;align-items:center;gap:8px;color:var(--muted);font-size:12px}.dot{width:8px;height:8px;border-radius:50%;background:var(--green)}.dot.off{background:var(--red)}
+    button,select,input{color:var(--text);background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 13px;font:inherit}button{cursor:pointer}button:hover{border-color:var(--accent)}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:22px 0}.stat,.panel,.section{background:var(--panel);border:1px solid var(--line);border-radius:15px;box-shadow:0 2px 10px #17203308}.stat{padding:16px 19px}.stat .label{color:var(--muted);font-size:12px}.stat .value{font-size:26px;font-weight:750;letter-spacing:-.03em;margin-top:3px}
+    .toolbar{padding:16px;display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:18px 0}.toolbar input{flex:1;min-width:190px}.toolbar select{min-width:220px}.toolbar .meta{width:100%}
+    .filters{display:grid;grid-template-columns:minmax(220px,1fr) minmax(260px,2fr);gap:12px;margin:20px 0 12px}.filter-field{display:flex;flex-direction:column;gap:6px}.filter-field label{font-size:12px;color:var(--muted);font-weight:700}.filter-field select{width:100%;background:#fff}
+    .section{padding:20px;margin:18px 0}.section-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:16px}h2{font-size:19px;margin:0 0 3px;letter-spacing:-.02em}.meta{color:var(--muted);font-size:12px}
+    .group{margin-top:22px}.group:first-child{margin-top:0}.group-title{font-size:15px;font-weight:750;margin:0 0 12px;color:#33435d}.grid{display:grid;grid-template-columns:1fr;gap:15px}.chart-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:15px;min-width:0}.chart-title{font-size:14px;font-weight:700;margin-bottom:10px;overflow-wrap:anywhere}.chart-wrap{height:390px;position:relative}
+    .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px;margin-top:14px}table{border-collapse:collapse;width:100%;min-width:520px;font-size:13px}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #edf0f5;white-space:nowrap}th{color:#40516d;background:#f5f7fb;position:sticky;top:0;z-index:1}tr:last-child td{border-bottom:0}td.num{font-variant-numeric:tabular-nums}.param-row td:first-child{font-weight:800;color:#9a5a00;background:#fff9ed}
+    .empty,.error{padding:24px;color:var(--muted);text-align:center}.error{color:var(--red)}footer{color:var(--muted);font-size:12px;margin-top:26px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+    @media(max-width:700px){.wrap{width:calc(100% - 24px);padding-top:24px}header{display:block}.actions{margin-top:14px}.stats{grid-template-columns:1fr}.section{padding:14px}.filters{grid-template-columns:1fr}.toolbar select{width:100%}.chart-wrap{height:330px}}
   </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div>
-      <div class="eyebrow">Model evaluation · live results</div>
-      <h1>LLM Benchmark Observatory</h1>
-      <p class="sub">A live view of benchmark results maintained in your Google Spreadsheet.</p>
-    </div>
-    <div class="actions">
-      <span class="status"><span id="statusDot" class="dot"></span><span id="statusText">Connecting…</span></span>
-      <button id="refreshBtn" type="button">↻ Refresh</button>
-    </div>
+    <div><div class="eyebrow">Model evaluation · live results</div><h1>LLM Benchmark Dashboard</h1><p class="sub">Compare model performance across Language, Agentic and Reasoning benchmarks.</p></div>
+    <div class="actions"><span class="status"><span id="statusDot" class="dot"></span><span id="statusText">Connecting…</span></span><button id="refreshBtn" type="button">↻ Refresh</button></div>
   </header>
 
   <div class="stats">
-    <div class="stat"><div class="label">Benchmark sheets</div><div class="value" id="sheetCount">—</div></div>
-    <div class="stat"><div class="label">Benchmark metrics</div><div class="value" id="metricCount">—</div></div>
-    <div class="stat"><div class="label">Model entries</div><div class="value" id="rowCount">—</div></div>
+    <div class="stat"><div class="label">Domains available</div><div class="value" id="sheetCount">—</div></div>
+    <div class="stat"><div class="label">Benchmarks in view</div><div class="value" id="metricCount">—</div></div>
+    <div class="stat"><div class="label">Model entries in view</div><div class="value" id="rowCount">—</div></div>
   </div>
 
-  <div class="toolbar">
+  <div class="filters">
+    <div class="filter-field"><label for="domainFilter">Domain</label><select id="domainFilter"><option value="Language">Language</option><option value="Agentic">Agentic</option><option value="Reasoning">Reasoning</option></select></div>
+    <div class="filter-field"><label for="subcategoryFilter">Subcategory</label><select id="subcategoryFilter"><option value="All">All subcategories</option></select></div>
+  </div>
+
+  <div class="toolbar panel">
     <input id="searchInput" type="search" placeholder="Search model names…">
-    <select id="sheetFilter"><option value="">All benchmark sheets</option></select>
     <span class="meta" id="updatedAt">Waiting for data</span>
   </div>
-
   <main id="dashboard"><div class="empty">Loading benchmark data…</div></main>
-  <footer>
-    <span id="sourceName">Source: Google Spreadsheet</span>
-    <span>Auto-refreshes every 3 minutes · <a id="sourceLink" href="#" target="_blank" rel="noopener">Open source spreadsheet ↗</a></span>
-  </footer>
+  <footer><span id="sourceName">Source: Google Spreadsheet</span><span>Auto-refreshes every 3 minutes · <a id="sourceLink" href="#" target="_blank" rel="noopener">Open source spreadsheet ↗</a></span></footer>
 </div>
 
 <script>
-  // Paste the deployed Apps Script Web App URL here (ends in /exec).
-  const API_URL = 'https://script.google.com/macros/s/AKfycbwLrd2mJfG2J2a1kK6R821HJlYbB2ZZB0lmDDv6O-hrSf5yT1U7_g0wTTp4hoatlAMmcQ/exec';
+  // IMPORTANT: paste your existing deployed Apps Script Web App URL here (ends in /exec).
+  const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
   const REFRESH_INTERVAL_MS = 3 * 60 * 1000;
   let dashboardData = null;
   let charts = [];
+  let selectedDomain = 'Language';
+  let selectedSubcategory = 'All';
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const isParam = model => String(model ?? '').toLowerCase().includes('param');
 
-  const $ = (id) => document.getElementById(id);
-  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function jsonp(url){return new Promise((resolve,reject)=>{
+    const callbackName='__bench_cb_'+Date.now()+'_'+Math.floor(Math.random()*1e6),script=document.createElement('script');
+    const timer=setTimeout(()=>{cleanup();reject(new Error('Request timed out. Check the Apps Script deployment URL and access setting.'));},20000);
+    function cleanup(){clearTimeout(timer);delete window[callbackName];script.remove();}
+    window[callbackName]=data=>{cleanup();resolve(data);};
+    script.onerror=()=>{cleanup();reject(new Error('Could not load the data endpoint. Check the Apps Script URL and deployment permissions.'));};
+    script.src=url+(url.includes('?')?'&':'?')+'callback='+callbackName+'&t='+Date.now();document.head.appendChild(script);
+  });}
+  function numberValue(value){if(typeof value==='number')return Number.isFinite(value)?value:null;const s=String(value??'').trim().replace(/,/g,'');if(!s||s.includes('/'))return null;const cleaned=s.replace(/%$/,'').trim();if(!/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(cleaned))return null;const n=Number(cleaned);return Number.isFinite(n)?n:null;}
+  function destroyCharts(){charts.forEach(c=>c.destroy());charts=[];}
 
-  function jsonp(url) {
-    return new Promise((resolve, reject) => {
-      const callbackName = '__bench_cb_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
-      const script = document.createElement('script');
-      const timer = setTimeout(() => { cleanup(); reject(new Error('Request timed out. Check the Apps Script deployment URL and access setting.')); }, 20000);
-      function cleanup() {
-        clearTimeout(timer); delete window[callbackName]; script.remove();
-      }
-      window[callbackName] = (data) => { cleanup(); resolve(data); };
-      script.onerror = () => { cleanup(); reject(new Error('Could not load the data endpoint. Check the Apps Script URL and deployment permissions.')); };
-      script.src = url + (url.includes('?') ? '&' : '?') + 'callback=' + callbackName + '&t=' + Date.now();
-      document.head.appendChild(script);
-    });
+  function renderNavigation(){
+    // Domain tabs come from the available domain sheets returned by Apps Script.
+    const domainDataList=dashboardData?.benchmarks||[];
+    const domains=domainDataList.map(b=>b.sheetName);
+    if(!domains.includes(selectedDomain))selectedDomain=domains[0]||'';
+    const domainSelect=$('domainFilter');
+    domainSelect.innerHTML=domains.map(d=>`<option value="${esc(d)}">${esc(d)}</option>`).join('');
+    domainSelect.value=selectedDomain;
+
+    // Subcategories are discovered from row 1 of the selected sheet.
+    // Category labels are not hard-coded in this HTML file.
+    const currentDomain=domainDataList.find(b=>b.sheetName===selectedDomain);
+    const subcategories=currentDomain?.subcategories||[...new Set((currentDomain?.metrics||[]).map(m=>m.subcategory))];
+    if(selectedSubcategory!=='All'&&!subcategories.includes(selectedSubcategory))selectedSubcategory='All';
+    $('subcategoryFilter').innerHTML=[`<option value="All">All subcategories</option>`,...subcategories.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`)].join('');
+    $('subcategoryFilter').value=selectedSubcategory;
   }
 
-  function numberValue(value) {
-    if (typeof value === 'number') return Number.isFinite(value) ? value : null;
-    const s = String(value ?? '').trim().replace(/,/g, '');
-    if (!s || /%.*\//.test(s) || s.includes('/')) return null;
-    const cleaned = s.replace(/%$/, '').trim();
-    if (!/^[-+]?(?:\d+\.?\d*|\.\d+)$/.test(cleaned)) return null;
-    const n = Number(cleaned);
-    return Number.isFinite(n) ? n : null;
-  }
-
-  function destroyCharts() { charts.forEach(c => c.destroy()); charts = []; }
-
-  function render() {
-    if (!dashboardData) return;
-    const query = $('searchInput').value.trim().toLowerCase();
-    const selectedSheet = $('sheetFilter').value;
-    const all = dashboardData.benchmarks || [];
-    const visible = all.filter(b => !selectedSheet || b.sheetName === selectedSheet);
+  function render(){
+    if(!dashboardData)return;
+    renderNavigation();
+    const query=$('searchInput').value.trim().toLowerCase();
+    const domainData=(dashboardData.benchmarks||[]).find(b=>b.sheetName===selectedDomain);
     destroyCharts();
+    const metrics=(domainData?.metrics||[]).filter(m=>selectedSubcategory==='All'||m.subcategory===selectedSubcategory);
+    const rows=(domainData?.rows||[]).filter(r=>!query||String(r.model).toLowerCase().includes(query));
+    $('sheetCount').textContent=(dashboardData.benchmarks||[]).length;
+    $('metricCount').textContent=metrics.length;
+    $('rowCount').textContent=rows.length;
+    $('sourceName').textContent='Source: '+(dashboardData.spreadsheetName||'Google Spreadsheet');
+    $('sourceLink').href=dashboardData.spreadsheetUrl||'#';
 
-    let metricCount = 0;
-    visible.forEach(b => metricCount += b.benchmarkNames.length);
-    $('sheetCount').textContent = all.length;
-    $('metricCount').textContent = metricCount;
-    $('rowCount').textContent = visible.reduce((n,b) => n + b.rows.length, 0);
-    $('sourceName').textContent = 'Source: ' + (dashboardData.spreadsheetName || 'Google Spreadsheet');
-    $('sourceLink').href = dashboardData.spreadsheetUrl || '#';
+    if(!domainData||!metrics.length){$('dashboard').innerHTML='<div class="empty">No benchmarks are available for this domain and subcategory yet.</div>';return;}
+    const grouped=Object.create(null);
+    metrics.forEach(m=>(grouped[m.subcategory]||(grouped[m.subcategory]=[])).push(m));
+    let chartIndex=0;
+    $('dashboard').innerHTML=`<section class="section"><div class="section-head"><div><h2>${esc(selectedDomain)} benchmarks</h2><div class="meta">${esc(selectedSubcategory==='All'?'All subcategories':selectedSubcategory)} · ${rows.length} model entries · ${metrics.length} benchmarks</div></div></div>`+
+      Object.keys(grouped).map(sub=>{
+        const groupMetrics=grouped[sub];
+        const cards=groupMetrics.map(metric=>{
+          const vals=rows.map(r=>({model:r.model,value:numberValue(r.scores[metric.key])})).filter(x=>x.value!==null);
+          const id='chart_'+(chartIndex++);
+          if(vals.length<2)return `<div class="chart-card"><div class="chart-title">${esc(metric.name)}</div><div class="meta">${esc(sub)}</div><div class="empty">Not enough numeric scores to draw a comparison. Exact values are shown in the table.</div></div>`;
+          return `<div class="chart-card"><div class="chart-title">${esc(metric.name)}</div><div class="meta">${esc(sub)}</div><div class="chart-wrap"><canvas id="${id}"></canvas></div></div>`;
+        }).join('');
+        const tableHead=groupMetrics.map(m=>`<th>${esc(m.name)}</th>`).join('');
+        const tableBody=rows.map(r=>`<tr class="${isParam(r.model)?'param-row':''}"><td>${esc(r.model)}</td>${groupMetrics.map(m=>`<td class="num">${esc(r.scores[m.key]??'—')}</td>`).join('')}</tr>`).join('');
+        return `<div class="group"><h3 class="group-title">${esc(sub)}</h3><div class="grid">${cards}</div><div class="table-wrap"><table><thead><tr><th>Model</th>${tableHead}</tr></thead><tbody>${tableBody||`<tr><td colspan="${groupMetrics.length+1}">No model names match your search.</td></tr>`}</tbody></table></div></div>`;
+      }).join('')+'</section>';
 
-    if (!visible.length) {
-      $('dashboard').innerHTML = '<div class="empty">No benchmark sheets match this filter.</div>'; return;
-    }
-
-    $('dashboard').innerHTML = visible.map((b, bi) => {
-      const rows = b.rows.filter(r => !query || r.model.toLowerCase().includes(query));
-      const chartCards = b.benchmarkNames.map((metric, mi) => {
-        const vals = rows.map(r => ({model:r.model, value:numberValue(r.scores[metric])}))
-          .filter(x => x.value !== null);
-        const chartId = `chart_${bi}_${mi}`;
-        if (vals.length < 2) {
-          return `<div class="chart-card"><div class="chart-title">${esc(metric)}</div><div class="empty">Scores are non-numeric or too sparse for a meaningful bar chart. Exact values remain available in the table below.</div></div>`;
-        }
-        return `<div class="chart-card"><div class="chart-title">${esc(metric)}</div><div class="chart-wrap"><canvas id="${chartId}"></canvas></div></div>`;
-      }).join('');
-
-      const head = b.benchmarkNames.map(m => `<th>${esc(m)}</th>`).join('');
-      const body = rows.map(r => `<tr><td>${esc(r.model)}</td>${b.benchmarkNames.map(m => `<td class="num">${esc(r.scores[m] ?? '—')}</td>`).join('')}</tr>`).join('');
-      return `<section class="section">
-        <div class="section-head"><div><h2>${esc(b.sheetName)}</h2><div class="meta">${rows.length} model rows · ${b.benchmarkNames.length} benchmark columns</div></div></div>
-        <div class="grid">${chartCards}</div>
-        <div class="table-wrap"><table><thead><tr><th>Model</th>${head}</tr></thead><tbody>${body || `<tr><td colspan="${b.benchmarkNames.length+1}">No model names match your search.</td></tr>`}</tbody></table></div>
-      </section>`;
-    }).join('');
-
-    visible.forEach((b, bi) => b.benchmarkNames.forEach((metric, mi) => {
-      const canvas = $('chart_' + bi + '_' + mi);
-      if (!canvas) return;
-      const vals = b.rows.filter(r => !query || r.model.toLowerCase().includes(query))
-        .map(r => ({model:r.model, value:numberValue(r.scores[metric])}))
-        .filter(x => x.value !== null).sort((a,b) => b.value-a.value);
-      if (vals.length < 2) return;
-      const valueLabelPlugin = {
-        id: 'valueLabels',
-        afterDatasetsDraw(chart) {
-          const ctx = chart.ctx;
-          ctx.save();
-          ctx.font = '12px Inter, system-ui, sans-serif';
-          ctx.fillStyle = '#eef3ff';
-          ctx.textAlign = 'center';
-          ctx.textBaseline = 'bottom';
-          chart.getDatasetMeta(0).data.forEach((bar, index) => {
-            const value = vals[index].value;
-            ctx.fillText(Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/0+$/, '').replace(/\.$/, ''), bar.x, bar.y - 5);
-          });
-          ctx.restore();
-        }
-      };
-      const chart = new Chart(canvas, {
-        type:'bar',
-        data:{labels:vals.map(x=>x.model),datasets:[{
-  data: vals.map(x => x.value),
-
-  backgroundColor: vals.map(x =>
-    x.model.toLowerCase().includes('param')
-      ? '#FFB547'
-      : '#647DAA'
-  ),
-
-  borderColor: vals.map(x =>
-    x.model.toLowerCase().includes('param')
-      ? '#FFD27A'
-      : '#849BC5'
-  ),
-
-  borderWidth: vals.map(x =>
-    x.model.toLowerCase().includes('param') ? 2 : 1
-  ),
-
-  borderRadius: 6
-}]},
-        plugins:[valueLabelPlugin],
-        options:{responsive:true,maintainAspectRatio:false,indexAxis:'x',layout:{padding:{top:24,right:12,left:8,bottom:4}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.raw}`}}},scales:{x:{grid:{display:false},ticks:{color:'#cbd6ec',autoSkip:false,maxRotation:55,minRotation:35,font:{size:11}}},y:{beginAtZero:true,grace:'15%',grid:{color:'#26334f'},ticks:{color:'#9aa8c2'}}}}
-      });
-      charts.push(chart);
+    chartIndex=0;
+    Object.keys(grouped).forEach(sub=>grouped[sub].forEach(metric=>{
+      const canvas=$('chart_'+chartIndex++);if(!canvas)return;
+      const vals=rows.map(r=>({model:r.model,value:numberValue(r.scores[metric.key])})).filter(x=>x.value!==null).sort((a,b)=>b.value-a.value);
+      if(vals.length<2)return;
+      const labelPlugin={id:'valueLabels',afterDatasetsDraw(chart){const ctx=chart.ctx;ctx.save();ctx.font='12px Inter,system-ui,sans-serif';ctx.fillStyle='#52627b';ctx.textAlign='center';ctx.textBaseline='bottom';chart.getDatasetMeta(0).data.forEach((bar,i)=>{const v=vals[i].value;ctx.fillText(Number.isInteger(v)?String(v):v.toFixed(2).replace(/0+$/,'').replace(/\.$/,''),bar.x,bar.y-5);});ctx.restore();}};
+      const chart=new Chart(canvas,{type:'bar',data:{labels:vals.map(x=>x.model),datasets:[{data:vals.map(x=>x.value),backgroundColor:vals.map(x=>isParam(x.model)?'#F5B84B':'#91AEDF'),borderColor:vals.map(x=>isParam(x.model)?'#D88A12':'#6F91CC'),borderWidth:vals.map(x=>isParam(x.model)?2:1),borderRadius:5}]},plugins:[labelPlugin],options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:24,right:12,left:8,bottom:4}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.raw}`}}},scales:{x:{grid:{display:false},ticks:{color:ctx=>isParam(vals[ctx.index]?.model)?'#9A5A00':'#52627b',autoSkip:false,maxRotation:55,minRotation:35,font:ctx=>({size:isParam(vals[ctx.index]?.model)?12:11,weight:isParam(vals[ctx.index]?.model)?'bold':'normal'})}},y:{beginAtZero:true,grace:'15%',grid:{color:'#edf0f5'},ticks:{color:'#64748b'}}}}});charts.push(chart);
     }));
   }
 
-  async function loadData() {
-    if (!API_URL || API_URL.includes('PASTE_')) {
-      $('dashboard').innerHTML = '<div class="error">Setup required: paste your deployed Apps Script Web App URL into <code>API_URL</code> in index.html.</div>';
-      $('statusDot').classList.add('off'); $('statusText').textContent = 'Not configured'; return;
-    }
-    $('statusText').textContent = 'Refreshing…';
-    try {
-      const data = await jsonp(API_URL);
-      if (data.error) throw new Error(data.error);
-      dashboardData = data;
-      const current = $('sheetFilter').value;
-      $('sheetFilter').innerHTML = '<option value="">All benchmark sheets</option>' + (data.benchmarks||[]).map(b=>`<option value="${esc(b.sheetName)}">${esc(b.sheetName)}</option>`).join('');
-      $('sheetFilter').value = current;
-      $('updatedAt').textContent = 'Updated ' + new Date(data.generatedAt).toLocaleString();
-      $('statusDot').classList.remove('off'); $('statusText').textContent = 'Live connection';
-      render();
-    } catch (err) {
-      $('statusDot').classList.add('off'); $('statusText').textContent = 'Connection error';
-      $('dashboard').innerHTML = `<div class="error">${esc(err.message)}</div>`;
-    }
+  async function loadData(){
+    if(!API_URL||API_URL.includes('PASTE_')){$('dashboard').innerHTML='<div class="error">Setup required: paste your deployed Apps Script Web App URL into <code>API_URL</code> in index.html.</div>';$('statusDot').classList.add('off');$('statusText').textContent='Not configured';return;}
+    $('statusText').textContent='Refreshing…';
+    try{const data=await jsonp(API_URL);if(data.error)throw new Error(data.error);dashboardData=data;$('updatedAt').textContent='Updated '+new Date(data.generatedAt).toLocaleString();$('statusDot').classList.remove('off');$('statusText').textContent='Live connection';render();}
+    catch(err){$('statusDot').classList.add('off');$('statusText').textContent='Connection error';$('dashboard').innerHTML=`<div class="error">${esc(err.message)}</div>`;}
   }
-
-  $('refreshBtn').addEventListener('click', loadData);
-  $('searchInput').addEventListener('input', render);
-  $('sheetFilter').addEventListener('change', render);
-  loadData();
-  setInterval(loadData, REFRESH_INTERVAL_MS);
+  $('refreshBtn').addEventListener('click',loadData);$('searchInput').addEventListener('input',render);
+  $('domainFilter').addEventListener('change',e=>{selectedDomain=e.target.value;selectedSubcategory='All';render();});
+  $('subcategoryFilter').addEventListener('change',e=>{selectedSubcategory=e.target.value;render();});
+  loadData();setInterval(loadData,REFRESH_INTERVAL_MS);
 </script>
 </body>
 </html>
