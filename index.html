@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Live LLM benchmark results dashboard">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <title>LLM Benchmark Dashboard</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <style>
@@ -21,13 +22,18 @@
     .table-wrap{overflow:auto;border:1px solid var(--line);border-radius:11px;margin-top:14px}table{border-collapse:collapse;width:100%;min-width:520px;font-size:13px}th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #edf0f5;white-space:nowrap}th{color:#40516d;background:#f5f7fb;position:sticky;top:0;z-index:1}tr:last-child td{border-bottom:0}td.num{font-variant-numeric:tabular-nums}.param-row td:first-child{font-weight:800;color:#9a5a00;background:#fff9ed}
     .empty,.error{padding:24px;color:var(--muted);text-align:center}.error{color:var(--red)}footer{color:var(--muted);font-size:12px;margin-top:26px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
     @media(max-width:700px){.wrap{width:calc(100% - 24px);padding-top:24px}header{display:block}.actions{margin-top:14px}.stats{grid-template-columns:1fr}.section{padding:14px}.filters{grid-template-columns:1fr}.toolbar select{width:100%}.chart-wrap{height:330px}}
+
+    /* Theme variables and dark-mode overrides */
+    :root[data-theme="dark"]{color-scheme:dark;--bg:#0d1422;--panel:#151f30;--line:#2b394e;--text:#e7edf7;--muted:#a2b0c4;--accent:#8db3ff;--accent-soft:#1e3151;--green:#42c994;--red:#ff7b86;--gold:#ffc15c;--chart-text:#c0ccdc;--chart-grid:#2a384c;--table-head:#1d2a3e;--table-line:#2a384c;--param-bg:#392b17;--param-text:#ffd28a;--input-bg:#111b2b;--chart-card:#111b2b}
+    :root[data-theme="light"]{color-scheme:light;--chart-text:#52627b;--chart-grid:#edf0f5;--table-head:#f5f7fb;--table-line:#edf0f5;--param-bg:#fff9ed;--param-text:#9a5a00;--input-bg:#fff;--chart-card:#fff}
+    button,select,input{background:var(--input-bg)}.filter-field select{background:var(--input-bg)}.chart-card{background:var(--chart-card)}.group-title{color:var(--text)}th{color:var(--muted);background:var(--table-head)}th,td{border-bottom-color:var(--table-line)}.param-row td:first-child{color:var(--param-text);background:var(--param-bg)}.theme-toggle{white-space:nowrap;display:inline-flex;align-items:center;gap:7px}
   </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div><div class="eyebrow">Model evaluation · live results</div><h1>LLM Benchmark Dashboard</h1><p class="sub">Compare model performance across Language, Agentic and Reasoning benchmarks.</p></div>
-    <div class="actions"><span class="status"><span id="statusDot" class="dot"></span><span id="statusText">Connecting…</span></span><button id="refreshBtn" type="button">↻ Refresh</button></div>
+    <div class="actions"><button id="themeToggle" class="theme-toggle" type="button" aria-label="Switch to dark mode">🌙 Dark mode</button><span class="status"><span id="statusDot" class="dot"></span><span id="statusText">Connecting…</span></span><button id="refreshBtn" type="button">↻ Refresh</button></div>
   </header>
 
   <div class="stats">
@@ -51,7 +57,7 @@
 
 <script>
   // IMPORTANT: paste your existing deployed Apps Script Web App URL here (ends in /exec).
-  const API_URL = 'https://script.google.com/macros/s/AKfycbwLrd2mJfG2J2a1kK6R821HJlYbB2ZZB0lmDDv6O-hrSf5yT1U7_g0wTTp4hoatlAMmcQ/exec';
+  const API_URL = 'PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE';
   const REFRESH_INTERVAL_MS = 3 * 60 * 1000;
   let dashboardData = null;
   let charts = [];
@@ -60,6 +66,15 @@
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const isParam = model => String(model ?? '').toLowerCase().includes('param');
+  const THEME_KEY = 'llm-benchmark-dashboard-theme';
+  function applyTheme(theme){
+    const safeTheme=theme==='dark'?'dark':'light';
+    document.documentElement.setAttribute('data-theme',safeTheme);
+    const button=$('themeToggle');
+    if(button){button.textContent=safeTheme==='dark'?'☀️ Light mode':'🌙 Dark mode';button.setAttribute('aria-label',safeTheme==='dark'?'Switch to light mode':'Switch to dark mode');button.setAttribute('aria-pressed',safeTheme==='dark'?'true':'false');}
+    try{localStorage.setItem(THEME_KEY,safeTheme);}catch(e){}
+  }
+  function getInitialTheme(){try{const saved=localStorage.getItem(THEME_KEY);if(saved==='dark'||saved==='light')return saved;}catch(e){}return 'light';}
 
   function jsonp(url){return new Promise((resolve,reject)=>{
     const callbackName='__bench_cb_'+Date.now()+'_'+Math.floor(Math.random()*1e6),script=document.createElement('script');
@@ -112,51 +127,34 @@
       Object.keys(grouped).map(sub=>{
         const groupMetrics=grouped[sub];
         const cards=groupMetrics.map(metric=>{
-          const vals=rows.map(r=>({model:r.model,value:numberValue((r.scores||{})[metric.key])})).filter(x=>x.value!==null);
+          const vals=rows.map(r=>({model:r.model,value:numberValue(r.scores[metric.key])})).filter(x=>x.value!==null);
           const id='chart_'+(chartIndex++);
           if(vals.length<2)return `<div class="chart-card"><div class="chart-title">${esc(metric.name)}</div><div class="meta">${esc(sub)}</div><div class="empty">Not enough numeric scores to draw a comparison. Exact values are shown in the table.</div></div>`;
           return `<div class="chart-card"><div class="chart-title">${esc(metric.name)}</div><div class="meta">${esc(sub)}</div><div class="chart-wrap"><canvas id="${id}"></canvas></div></div>`;
         }).join('');
         const tableHead=groupMetrics.map(m=>`<th>${esc(m.name)}</th>`).join('');
-        const tableBody=rows.map(r=>`<tr class="${isParam(r.model)?'param-row':''}"><td>${esc(r.model)}</td>${groupMetrics.map(m=>`<td class="num">${esc((r.scores||{})[m.key]??'—')}</td>`).join('')}</tr>`).join('');
+        const tableBody=rows.map(r=>`<tr class="${isParam(r.model)?'param-row':''}"><td>${esc(r.model)}</td>${groupMetrics.map(m=>`<td class="num">${esc(r.scores[m.key]??'—')}</td>`).join('')}</tr>`).join('');
         return `<div class="group"><h3 class="group-title">${esc(sub)}</h3><div class="grid">${cards}</div><div class="table-wrap"><table><thead><tr><th>Model</th>${tableHead}</tr></thead><tbody>${tableBody||`<tr><td colspan="${groupMetrics.length+1}">No model names match your search.</td></tr>`}</tbody></table></div></div>`;
       }).join('')+'</section>';
 
     chartIndex=0;
     Object.keys(grouped).forEach(sub=>grouped[sub].forEach(metric=>{
       const canvas=$('chart_'+chartIndex++);if(!canvas)return;
-      const vals=rows.map(r=>({model:r.model,value:numberValue((r.scores||{})[metric.key])})).filter(x=>x.value!==null).sort((a,b)=>b.value-a.value);
+      const vals=rows.map(r=>({model:r.model,value:numberValue(r.scores[metric.key])})).filter(x=>x.value!==null).sort((a,b)=>b.value-a.value);
       if(vals.length<2)return;
-      const labelPlugin={id:'valueLabels',afterDatasetsDraw(chart){const ctx=chart.ctx;ctx.save();ctx.font='12px Inter,system-ui,sans-serif';ctx.fillStyle='#52627b';ctx.textAlign='center';ctx.textBaseline='bottom';chart.getDatasetMeta(0).data.forEach((bar,i)=>{const v=vals[i].value;ctx.fillText(Number.isInteger(v)?String(v):v.toFixed(2).replace(/0+$/,'').replace(/\.$/,''),bar.x,bar.y-5);});ctx.restore();}};
-      const chart=new Chart(canvas,{type:'bar',data:{labels:vals.map(x=>x.model),datasets:[{data:vals.map(x=>x.value),backgroundColor:vals.map(x=>isParam(x.model)?'#F5B84B':'#91AEDF'),borderColor:vals.map(x=>isParam(x.model)?'#D88A12':'#6F91CC'),borderWidth:vals.map(x=>isParam(x.model)?2:1),borderRadius:5}]},plugins:[labelPlugin],options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:24,right:12,left:8,bottom:4}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.raw}`}}},scales:{x:{grid:{display:false},ticks:{color:ctx=>isParam(vals[ctx.index]?.model)?'#9A5A00':'#52627b',autoSkip:false,maxRotation:55,minRotation:35,font:ctx=>({size:isParam(vals[ctx.index]?.model)?12:11,weight:isParam(vals[ctx.index]?.model)?'bold':'normal'})}},y:{beginAtZero:true,grace:'15%',grid:{color:'#edf0f5'},ticks:{color:'#64748b'}}}}});charts.push(chart);
+      const labelPlugin={id:'valueLabels',afterDatasetsDraw(chart){const ctx=chart.ctx;ctx.save();ctx.font='12px Inter,system-ui,sans-serif';ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--chart-text').trim()||'#52627b';ctx.textAlign='center';ctx.textBaseline='bottom';chart.getDatasetMeta(0).data.forEach((bar,i)=>{const v=vals[i].value;ctx.fillText(Number.isInteger(v)?String(v):v.toFixed(2).replace(/0+$/,'').replace(/\.$/,''),bar.x,bar.y-5);});ctx.restore();}};
+      const chart=new Chart(canvas,{type:'bar',data:{labels:vals.map(x=>x.model),datasets:[{data:vals.map(x=>x.value),backgroundColor:vals.map(x=>isParam(x.model)?'#F5B84B':(document.documentElement.dataset.theme==='dark'?'#557dbb':'#91AEDF')),borderColor:vals.map(x=>isParam(x.model)?'#D88A12':(document.documentElement.dataset.theme==='dark'?'#8db3ff':'#6F91CC')),borderWidth:vals.map(x=>isParam(x.model)?2:1),borderRadius:5}]},plugins:[labelPlugin],options:{responsive:true,maintainAspectRatio:false,layout:{padding:{top:24,right:12,left:8,bottom:4}},plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>` ${c.raw}`}}},scales:{x:{grid:{display:false},ticks:{color:ctx=>isParam(vals[ctx.index]?.model)?'#D88A12':(getComputedStyle(document.documentElement).getPropertyValue('--chart-text').trim()||'#52627b'),autoSkip:false,maxRotation:55,minRotation:35,font:ctx=>({size:isParam(vals[ctx.index]?.model)?12:11,weight:isParam(vals[ctx.index]?.model)?'bold':'normal'})}},y:{beginAtZero:true,grace:'15%',grid:{color:getComputedStyle(document.documentElement).getPropertyValue('--chart-grid').trim()||'#edf0f5'},ticks:{color:getComputedStyle(document.documentElement).getPropertyValue('--chart-text').trim()||'#64748b'}}}}});charts.push(chart);
     }));
   }
 
   async function loadData(){
     if(!API_URL||API_URL.includes('PASTE_')){$('dashboard').innerHTML='<div class="error">Setup required: paste your deployed Apps Script Web App URL into <code>API_URL</code> in index.html.</div>';$('statusDot').classList.add('off');$('statusText').textContent='Not configured';return;}
     $('statusText').textContent='Refreshing…';
-    try{
-      const data=await jsonp(API_URL);
-      if(!data || typeof data!=='object') throw new Error('The Apps Script endpoint returned an empty or invalid response.');
-      if(data.error || data.ok===false) throw new Error(data.error || 'The Apps Script endpoint reported an error.');
-      if(!Array.isArray(data.benchmarks)) throw new Error('Unexpected API response format. Deploy the updated Code.gs as a new Web App version.');
-      data.benchmarks=data.benchmarks.filter(d=>d && typeof d.sheetName==='string');
-      data.benchmarks.forEach(d=>{
-        if(!Array.isArray(d.subcategories)) d.subcategories=[];
-        if(!Array.isArray(d.metrics)) d.metrics=[];
-        if(!Array.isArray(d.rows)) d.rows=[];
-        d.metrics=d.metrics.filter(m=>m && typeof m.name==='string' && typeof m.key==='string');
-        d.rows=d.rows.filter(r=>r && typeof r.model==='string').map(r=>({...r,scores:r.scores&&typeof r.scores==='object'?r.scores:{}}));
-      });
-      dashboardData=data;
-      $('updatedAt').textContent='Updated '+(data.generatedAt?new Date(data.generatedAt).toLocaleString():'just now');
-      $('statusDot').classList.remove('off');$('statusText').textContent='Live connection';render();
-    }
-    catch(err){
-      $('statusDot').classList.add('off');$('statusText').textContent='Connection error';
-      $('dashboard').innerHTML=`<div class="error">${esc(err.message)}<br><small>Check that Code.gs is deployed as a new Web App version and that API_URL points to that deployment.</small></div>`;
-    }
+    try{const data=await jsonp(API_URL);if(data.error)throw new Error(data.error);dashboardData=data;$('updatedAt').textContent='Updated '+new Date(data.generatedAt).toLocaleString();$('statusDot').classList.remove('off');$('statusText').textContent='Live connection';render();}
+    catch(err){$('statusDot').classList.add('off');$('statusText').textContent='Connection error';$('dashboard').innerHTML=`<div class="error">${esc(err.message)}</div>`;}
   }
+  applyTheme(getInitialTheme());
+  $('themeToggle').addEventListener('click',()=>{applyTheme(document.documentElement.dataset.theme==='dark'?'light':'dark');if(dashboardData)render();});
   $('refreshBtn').addEventListener('click',loadData);$('searchInput').addEventListener('input',render);
   $('domainFilter').addEventListener('change',e=>{selectedDomain=e.target.value;selectedSubcategory='All';render();});
   $('subcategoryFilter').addEventListener('change',e=>{selectedSubcategory=e.target.value;render();});
